@@ -1,5 +1,5 @@
 /* Coleta Assist – service worker: app e mapas disponíveis sem internet */
-const APP = 'ca-app-v1', MAPA = 'ca-mapa';
+const APP = 'ca-app-v2', MAPA = 'ca-mapa';
 const ARQS = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const BLOCOS = /arcgisonline\.com|basemaps\.cartocdn\.com|tile\.openstreetmap\.org/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(APP).then(c => c.addAll(ARQS)).then(() => self.skipWaiting())); });

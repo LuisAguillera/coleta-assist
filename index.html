@@ -97,7 +97,7 @@ small.m{color:#777}
 <script>
 'use strict';
 /* ====================== COLETA ASSIST – Assist Agricultura de Precisão ====================== */
-const VERSAO = '1.0';
+const VERSAO = '1.1';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 0) => (v == null || !isFinite(v)) ? '–' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -141,7 +141,7 @@ async function abrirArquivo() {
   await DB.set('t:' + t.id, t);
   if (!ja) S.lista.unshift({ id: t.id, pacoteId: o.id, nome: t.nome }); else ja.nome = t.nome;
   await salvarLista(); S.trab = t; await DB.set('atual', t.id);
-  toast(`Trabalho carregado: ${o.amostragens.reduce((s, a) => s + a.pontos.length, 0)} pontos`);
+  toast(`Trabalho carregado: ${o.talhoes.length} talhão(ões), ${o.amostragens.reduce((s, a) => s + a.pontos.length, 0)} pontos`);
   ajustarMapa(); ir('mapa');
 }
 async function selecionarTrab(id) { S.trab = await DB.get('t:' + id); await DB.set('atual', id); S.alvo = null; ajustarMapa(); ir('mapa'); }
@@ -228,6 +228,7 @@ function painel() {
   const el = $('#painel'); if (!el || !S.trab) return;
   const r = resumo(S.trab), p = S.alvo && pontoPorId(S.alvo);
   $('#topo').innerHTML = `<span class="chip"><b>${r.c}</b>/${r.tot} coletados</span>${r.n ? `<span class="chip" style="color:#b71c1c">${r.n} não coletados</span>` : ''}<span class="chip">${esc(S.trab.pacote.fazenda?.nome || '')}</span>`;
+  if (!r.tot) { el.innerHTML = '<div style="text-align:center;padding:6px"><b>Só contornos dos talhões</b><div class="sub">Este trabalho não tem pontos de coleta. Use ⋯ › Ponto extra para registrar amostras.</div><div class="row" style="justify-content:center"><button class="btn" onclick="pontoExtra()">+ Ponto extra aqui</button></div></div>'; return; }
   if (!p) { el.innerHTML = `<div style="text-align:center;padding:6px"><b>${r.pend ? 'Toque em um ponto no mapa para navegar até ele.' : '✔ Todos os pontos foram visitados!'}</b>${r.pend ? '' : '<div class="row" style="justify-content:center"><button class="btn pri" onclick="ir(\'enviar\')">Enviar resultado</button></div>'}</div>`; return; }
   const c = S.trab.coletas[p.id], d = S.gps ? dist([S.gps.lon, S.gps.lat], [p.lon, p.lat]) : null, perto = d != null && d <= S.cfg.raio;
   const tal = S.trab.pacote.talhoes.find(t => t.id === p.talhaoId);
@@ -350,7 +351,7 @@ async function compartilhar(file) {
 const cv = $('#cv'), g = cv.getContext('2d'); const V = { cx: 0, cy: 0, res: 2, w: 1, h: 1 }; let dpr = 1;
 const BASES = {
   sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, max: 19, nome: 'Satélite' },
-  ruas: { url: (z, x, y) => `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}@2x.png`, max: 19, nome: 'Ruas' },
+  ruas: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`, max: 19, nome: 'Ruas' },
   nenhum: null
 };
 const TL = new Map();
@@ -394,6 +395,8 @@ function render() {
   g.save(); g.setLineDash([8, 5]); g.strokeStyle = '#ce93d8'; g.lineWidth = 2;
   for (const m of pk.matriculas || []) for (const p of m.contorno) for (const r of p) { g.beginPath(); r.forEach((q, i) => { const s = ll2s(q[0], q[1]); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }); g.closePath(); g.stroke(); }
   g.restore();
+  // células do grid
+  if (V.res < 8) { g.save(); g.setLineDash([4, 4]); g.strokeStyle = sat ? 'rgba(255,255,255,.55)' : 'rgba(60,60,60,.4)'; g.lineWidth = 1; for (const a of pk.amostragens) for (const r of a.celulas || []) { g.beginPath(); r.forEach((q, i) => { const s = ll2s(q[0], q[1]); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }); g.closePath(); g.stroke(); } g.restore(); }
   // talhões
   for (const t of pk.talhoes) {
     g.beginPath(); t.coords.forEach((q, i) => { const s = ll2s(q[0], q[1]); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }); g.closePath();
